@@ -142,8 +142,8 @@ O `gerar_dados.py` lê:
   07), elas viram **uma linha por obra pela média simples das torres** — cada torre
   pesa igual —, e as colunas de máxima ficam com o maior valor entre as torres.
   O painel calcula do mesmo jeito: o P15 da média tratada é feito **dentro de cada
-  torre** e a obra é a média simples das torres (Origem Itaquera: 22,55 na média
-  tratada em 04/11/2026). Cada aba `Prod_` é uma torre;
+  torre** e a obra é a média simples das torres (Origem Itaquera: 23,24 na média
+  tratada em 17/11/2026). Cada aba `Prod_` é uma torre;
 - abas com **`OBSOLET`** no nome (ex.: `Prod_Origem-Itaquera_T7_OBSOLET`) são
   **ignoradas**, para não contar a mesma obra duas vezes.
 
@@ -170,17 +170,25 @@ atrapalha.
 Depois de cada alteração de estrutura, rode o workflow pelo botão **Run workflow**
 e confira o log antes de confiar no painel.
 
+Nas abas `C.Geo_*` (ciclo de concretagem) a coluna da data usada no ritmo pode se chamar
+`Data` ou `Data (Cálculo Ritmo)` (nome adotado na R09); as colunas `Torre` e `Pavto.`
+continuam obrigatórias.
+
+O balão de explicação da média tratada (ícone "i") é posicionado pelo `app.js` e abre
+sempre inteiro dentro da janela: embaixo do ícone, ou em cima se couber, ou encostado
+na borda (com rolagem interna) em janelas muito baixas.
+
 Para fixar a cor de uma obra, edite o mapa `HEX` no `index.html`.
 
 ## Data de atualização do painel
 
 Cabeçalho e rodapé mostram a data da planilha (aba GERAL, `DATA ATUALIZAÇÃO`;
-hoje 04/11/2026, versão R08). A constante `DATA_ATUALIZACAO_FIXA` do
+hoje 17/11/2026, versão R09). A constante `DATA_ATUALIZACAO_FIXA` do
 `scripts/gerar_dados.py` está como `None`; para forçar outra data, preencha com
 `"AAAA-MM-DD"`.
 
 Ao abrir, o painel já vem no filtro **Semanal**, na última semana com valores
-válidos (hoje 26/10 a 01/11/2026); "Todo Período" fica a um clique no filtro. O
+válidos (hoje 09/11 a 15/11/2026); "Todo Período" fica a um clique no filtro. O
 mesmo período vale para as abas Ciclo e Ficha.
 
 Os filtros de período **Semanal, Mensal e Anual** abrem sempre no período mais
@@ -195,9 +203,47 @@ semanas do mês escolhido; **Mensal**, mês a mês todos os meses do ano escolhi
 **Anual**, ano a ano todos os anos com dados; **Personalizado** escolhe pela duração
 (até 62 dias semana a semana, até cerca de 2 anos mês a mês, acima disso ano a ano);
 **Todo Período** segue semana a semana. Em cada período a obra tem **um ponto só**:
-cada torre entra com a sua média (simples, ou tratada pelo P15 da própria torre) e,
-havendo mais de uma torre no mesmo período, vale o maior ponto.
+cada torre entra com a sua média (simples, ou tratada pelo P15 da própria torre) e a
+obra é a **média simples das torres** (mesma regra do resto do painel) — não mais o maior
+valor entre as torres. Ao passar o mouse, o balão mostra o valor de cada torre. Na unidade
+**concretagens/semana**, a semana sem concretagem **dentro da vida da torre** (da 1ª à
+última semana com produção dela) entra como **0** e conta na média — a linha da planilha
+com área 0 ou, se a planilha nem lista a semana, uma semana criada pelo painel. Antes da 1ª
+e depois da última semana da torre não conta (a torre ainda não existia / já terminou).
+O zero nunca é descartado pelo corte P15, e o P15 é calculado só sobre as semanas com
+concretagem. As unidades m²/dia, m³/dia e m²/h não ganham zeros (semana sem produção não
+tem produtividade).
 
+No eixo **"a partir da 1ª concretagem"** cada obra segue desde a própria 1ª concretagem, e as
+obras **em andamento** (status da Ficha Técnica; sem status, a que concretou nas últimas 4
+semanas) são comparadas **até a mesma semana do calendário**: a última em que todas elas têm
+dado (hoje, 09/11/26). Origem Itaquera, que começou antes, chega à 35ª semana dela e Arte
+Penha à 32ª — as duas terminam na mesma semana do calendário. Obra concluída não limita nem
+é cortada (já terminou antes). A legenda informa a semana do calendário do corte e qual obra o
+define. Com uma só obra selecionada não há corte; o eixo "calendário" também não é afetado.
+O mapa de calor (gráfico 6) mostra todas as semanas de cada obra.
+
+## Cartões com variação em relação ao período anterior
+
+Têm o indicador: **PRODUT. GERAL**, **MELHOR OBRA (MÉDIA)**, **MELHOR OBRA (MÁXIMO)** e
+**OBRAS COM MÉDIA ACIMA DA META** (aba Produtividade) e **CICLO MÉDIO**, **MELHOR OBRA (CICLO
+MÉDIO)** e **MELHOR CICLO (MÍNIMO)** (aba Ciclo de Concretagem). Abaixo do valor principal
+aparece seta verde para cima (melhorou), seta vermelha para baixo (piorou) ou traço amarelo
+(igual, quando a variação arredonda para 0,0%), com o percentual (sempre uma casa decimal) e o
+valor anterior.
+
+- **Período anterior:** semana anterior (filtro Semanal), mês anterior (Mensal), ano anterior
+  (Anual) ou, no Personalizado, o mês/ano cheio anterior ou a faixa de mesma duração logo antes.
+  "Todo Período", ou período anterior sem dados, não mostra variação.
+- **Valor anterior:** é o mesmo cálculo do cartão (mesmas obras selecionadas, mesma unidade,
+  média comum ou tratada) aplicado ao período anterior — o número que o cartão mostra se o filtro
+  for ajustado para esse período.
+- **MELHOR OBRA:** se a melhor obra do período anterior era outra, o cartão avisa
+  ("obra anterior: ...").
+- **OBRAS COM MÉDIA ACIMA DA META:** o que varia é a parcela de obras acima da meta, então a
+  diferença vem em pontos percentuais (p.p.), com o anterior em "N de M (X%)".
+- **Cartões do Ciclo:** menor é melhor. O percentual mede quanto o ciclo encurtou (+, seta verde)
+  ou alongou (−, seta vermelha) em relação ao período anterior.
 
 ## Mapa de calor (gráfico 6)
 
@@ -208,6 +254,11 @@ riscado. A coluna **Média** traz a média da obra no período (a mesma do gráf
 da aba GERAL) e a linha **Média das obras** traz a média entre as obras selecionadas
 (a mesma do cartão PRODUT. GERAL); com uma só obra selecionada, a linha some. Passando
 o mouse numa célula, o balão lista o valor de cada torre.
+
+**Cores.** A escala é fixa pela **meta** da unidade (campo Meta do painel), não pelo menor
+e maior valor da tela: vermelho em 50% da meta ou menos, amarelo em 85%, verde na meta
+ou acima. As células das médias (coluna Média e linha Média das obras) usam a mesma
+escala. Se a meta for zerada, a escala volta a ser relativa ao menor e ao maior valor.
 
 ## Contagem de semanas e Custos
 
@@ -228,7 +279,7 @@ coincide com a coluna EFETIVO da aba GERAL, que também conta semanas sem produ�
 
 **Ciclo.** O ciclo médio é calculado **por torre**; a obra é a média simples das torres e
 o cartão CICLO MÉDIO é a média simples das obras selecionadas (Origem Itaquera:
-2,9 dias, contra 3,1 se todas as concretagens fossem juntadas). Mínimo, máximo e a
+2,9 dias, contra 3,0 se todas as concretagens fossem juntadas). Mínimo, máximo e a
 contagem de concretagens continuam sobre todos os eventos.
 
 **Ficha Técnica.** Obedece ao filtro de período e de obra: só aparecem as obras cujo

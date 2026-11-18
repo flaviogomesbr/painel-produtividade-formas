@@ -147,6 +147,20 @@ def le_aba(ws, nome_aba):
         nome = base if i == 0 else f"{base}.{i}"
         return nome if nome in df.columns else (base if base in df.columns else None)
 
+    def acha_col(*pedacos):
+        """Primeira coluna cujo cabecalho contem todos os pedacos (sem acento nem
+        caixa). Cobre as variacoes de nome entre abas, ex.: 'QTDE. FERIADOS NA
+        SEMANA', 'QTDE. FERIADOS EM DIA UTIL NA SEMANA', 'QTDE. FERIADOS / DIAS SEM
+        EQUIPE NA SEMANA'; ou 'ESPESSURA ... (m2/m3/dia)' x '(m3/m2/dia)'."""
+        for c in df.columns:
+            n = unicodedata.normalize("NFD", str(c)).encode("ascii", "ignore").decode().upper()
+            if all(p in n for p in pedacos):
+                return c
+        return None
+
+    c_feriados = acha_col("FERIAD")
+    c_esp = acha_col("ESPESSURA MEDIA PRODUZIDA")
+
     semanas = []
     for _, r in df.iterrows():
         detalhe = []
@@ -183,7 +197,7 @@ def le_aba(ws, nome_aba):
             "mes": data(r.get("MÊS")),
             "concr": num(r.get("QTDE. CONCRETAGENS DA TORRE NA SEMANA")),
             "sabado": (str(r.get("EQUIPE TRABALHOU NO SÁBADO?")) or "").strip(),
-            "feriados": num(r.get("QTDE. FERIADOS NA SEMANA")),
+            "feriados": num(r.get(c_feriados)) if c_feriados else None,
             "area": _area,
             "vol": num(r.get("SOMA DE VOLUME CONCRETADO NA SEMANA (m3)")) or 0,
             "mont": _mont,
@@ -194,7 +208,7 @@ def le_aba(ws, nome_aba):
             "pm2h": None if _sem_efetivo else num(r.get("PRODUTIVIDADE MÉDIA POR HORA POR MONTADOR (m2/h)")),
             "pm3dia": None if _sem_efetivo else num(r.get("PRODUTIVIDADE MÉDIA DIÁRIA POR MONTADOR (m3/dia)")),
             "pm3h": None if _sem_efetivo else num(r.get("PRODUTIVIDADE MÉDIA POR HORA POR MONTADOR (m3/h)")),
-            "esp": num(r.get("ESPESSURA MÉDIA PRODUZIDA (m2/m3/dia)")),
+            "esp": num(r.get(c_esp)) if c_esp else None,
             "rup": num(r.get("RUP - RAZÃO UNITÁRIA DE PRODUÇÃO (H.h/m²)")),
             "obs": str(r.get("OBSERVAÇÕES")) if r.get("OBSERVAÇÕES") else "",
             "detalhe": detalhe,
@@ -390,6 +404,10 @@ def le_ciclo(wb):
         col = {}
         for c in range(1, ws.max_column + 1):
             titulo = str(ws.cell(linha_cab, c).value or "").strip()
+            # a coluna da data usada no ritmo se chamava "Data" e na R09 virou
+            # "Data (Cálculo Ritmo)": as duas servem (a "Data Concretagem" não)
+            if titulo == "Data" or titulo.lower().startswith("data (cálculo"):
+                titulo = "Data"
             if titulo in ("Data", "Trecho", "Torre", "Pavto."):
                 col[titulo] = c
         faltando = {"Data", "Torre"} - col.keys()
