@@ -144,6 +144,10 @@ O `gerar_dados.py` lê:
   O painel calcula do mesmo jeito: o P15 da média tratada é feito **dentro de cada
   torre** e a obra é a média simples das torres (Origem Itaquera: 23,24 na média
   tratada em 17/11/2026). Cada aba `Prod_` é uma torre;
+- a aba **`BD-Obras`**: um trecho por linha (`OBRA`, `TRECHO`, área, volume e
+  **`APARTAMENTOS / VIRADA`**, achada pelo nome do cabeçalho). É dela que sai a guia
+  **apto/dia** (veja abaixo). Trecho novo ou obra nova: preencha os apartamentos por virada
+  ali, senão as semanas com esse trecho ficam sem valor de apto/dia (o log do workflow avisa);
 - abas com **`OBSOLET`** no nome (ex.: `Prod_Origem-Itaquera_T7_OBSOLET`) são
   **ignoradas**, para não contar a mesma obra duas vezes.
 
@@ -196,6 +200,27 @@ recente com produtividade calculada, isto é, com área concretada **e** montado
 lançados (sem passar da data de atualização). Uma semana em andamento, ainda sem
 montadores, não vira o período inicial.
 
+## Guia apto/dia (Produtividade)
+
+Botão da unidade, entre m²/h e concret./sem. Mostra quantos **apartamentos** a equipe
+concretou **por dia trabalhado e por montador** (aptos/dia·montador), na mesma base do m²/dia.
+Cálculo, semana a semana, por torre:
+
+1. cada concretagem lançada na semana (aba `Prod_`, colunas de trecho montado) vale os
+   **`APARTAMENTOS / VIRADA`** daquele trecho na aba `BD-Obras` (cruzamento por obra + trecho);
+2. soma das viradas da semana ÷ **dias trabalhados** ÷ **montadores** (efetivo médio da
+   semana, o mesmo do m²/dia) = aptos/dia·montador da semana.
+
+Ex.: semana com os trechos 1 e 2 do Altus (3 + 3 aptos), 5,5 dias e 10 montadores →
+6 ÷ 5,5 ÷ 10 = 0,11 apto/dia·montador. Semana sem montadores lançados fica sem valor.
+Daí em diante vale a mesma regra das outras unidades: média tratada (P15 por torre), obra =
+média simples das torres, semana sem concretagem não entra, cartões com variação, gráficos
+e mapa de calor. A **meta** inicial é 0,24 apto/dia·montador (ajuste no campo Meta). A
+tabela do Banco de dados semanal ganhou as colunas **Aptos** e **Aptos/dia·mont.** Se o mesmo
+trecho/pavimento estiver lançado duas vezes na mesma semana, o painel conta as duas (como já
+faz com a área e as concretagens). Na unidade concret./sem o valor continua sendo
+concretagens por semana; só o rótulo ao lado da meta traz "·montador".
+
 ## Gráfico 4 — Evolução (eixo "calendário")
 
 O eixo acompanha o filtro de período: **Semanal** mostra semana a semana todas as
@@ -211,7 +236,7 @@ valor entre as torres. Ao passar o mouse, o balão mostra o valor de cada torre.
 com área 0 ou, se a planilha nem lista a semana, uma semana criada pelo painel. Antes da 1ª
 e depois da última semana da torre não conta (a torre ainda não existia / já terminou).
 O zero nunca é descartado pelo corte P15, e o P15 é calculado só sobre as semanas com
-concretagem. As unidades m²/dia, m³/dia e m²/h não ganham zeros (semana sem produção não
+concretagem. As unidades m²/dia, m³/dia, m²/h e apto/dia não ganham zeros (semana sem produção não
 tem produtividade).
 
 No eixo **"a partir da 1ª concretagem"** cada obra segue desde a própria 1ª concretagem, e as
@@ -284,3 +309,9 @@ contagem de concretagens continuam sobre todos os eventos.
 
 **Ficha Técnica.** Obedece ao filtro de período e de obra: só aparecem as obras cujo
 período de execução cruza o período escolhido.
+Com **remover todas** nenhuma obra aparece (inclusive Villagio Eucaliptos, que não tem
+botão próprio); marcando ao menos uma obra, o Villagio volta a aparecer.
+Nas obras com status **em andamento**, o campo *Última concretagem (platibanda)* mostra
+"Em andamento"; a data só aparece quando o status da obra deixa de ser "em andamento"
+(ex.: "obra concluída"). A data que está na planilha para essas obras é a previsão do
+planejamento, por isso não é exibida enquanto a obra não conclui.

@@ -460,13 +460,53 @@ def le_ciclo(wb):
 
 
 def le_bd_obras(wb):
+    """BD-Obras: um trecho por linha. 'aptos' = coluna APARTAMENTOS / VIRADA, achada pelo
+    nome do cabecalho (linha 3); sem o cabecalho, assume a 6a coluna."""
     if "BD-Obras" not in wb.sheetnames:
         return []
+    linhas = list(wb["BD-Obras"].iter_rows(min_row=3, values_only=True))
+    if not linhas:
+        return []
+    cab = [unicodedata.normalize("NFD", str(c or "")).encode("ascii", "ignore").decode().upper()
+           for c in linhas[0]]
+    i_apt = next((i for i, c in enumerate(cab) if "APARTAMENTO" in c), 5)
     return [
         {"obra": r[0], "trecho": str(r[1]), "desc": r[2],
-         "area": num(r[3]), "vol": num(r[4])}
-        for r in wb["BD-Obras"].iter_rows(min_row=4, values_only=True) if r[0]
+         "area": num(r[3]), "vol": num(r[4]),
+         "aptos": num(r[i_apt]) if len(r) > i_apt else None}
+        for r in linhas[1:] if r[0]
     ]
+
+
+def chave_trecho(obra, trecho):
+    """Chave para cruzar o trecho lancado na semana com o da BD-Obras (ignora caixa e espacos)."""
+    return (str(obra or "").strip().upper(), re.sub(r"\s+", " ", str(trecho or "")).strip().upper())
+
+
+def aplica_aptos(semanas, trechos):
+    """Apartamentos por dia por montador: cada concretagem lancada na semana (aba Prod_,
+    detalhe diario) vale os APARTAMENTOS / VIRADA do trecho na BD-Obras; a semana soma as
+    viradas e divide pelos dias trabalhados e pelo efetivo medio de montadores (mesma base
+    do m2/dia). Semana com algum trecho sem apartamentos na BD-Obras, ou sem efetivo
+    lancado, fica sem valor (em vez de um numero parcial); o aviso do trecho sai no log."""
+    por_trecho = {chave_trecho(t["obra"], t["trecho"]): t["aptos"] for t in trechos}
+    avisos = set()
+    for s in semanas:
+        total, completo = 0.0, True
+        for d in s["detalhe"]:
+            a = por_trecho.get(chave_trecho(s["obra"], d["trecho"]))
+            if a is None:
+                completo = False
+                avisos.add((s["obra"], d["trecho"]))
+            else:
+                total += a
+                d["aptos"] = a
+        s["aptos"] = total if completo else None
+        dias, mont = s.get("dias") or 0, s.get("mont") or 0
+        s["paptodia"] = round(total / dias / mont, 6) if completo and dias > 0 and mont > 0 else None
+    for obra, trecho in sorted(avisos):
+        print(f"  AVISO: {obra}, trecho {trecho}: sem APARTAMENTOS / VIRADA na BD-Obras "
+              f"(semanas com esse trecho ficam sem apto/dia).")
 
 
 def le_bd_custos(wb):
@@ -519,12 +559,14 @@ def main():
 
     cargos, equip = le_bd_custos(wb)
     semanas = le_semanal(wb)
+    trechos = le_bd_obras(wb)
+    aplica_aptos(semanas, trechos)
     saida = {
         "geradoEm": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "atualizacaoPlanilha": atualizacao,
         "semanas": semanas,
         "resumo": le_resumo(wb),
-        "trechos": le_bd_obras(wb),
+        "trechos": trechos,
         "cargos": cargos,
         "equip": equip,
         "areaForma": le_area_forma(ENTRADA / "custos.xlsx"),
