@@ -191,10 +191,13 @@ Para fixar a cor de uma obra, edite o mapa `HEX` no `index.html`.
 Cabeçalho e rodapé mostram a data da planilha (aba GERAL, `DATA ATUALIZAÇÃO`;
 hoje 11/12/2026, versão R12). A constante `DATA_ATUALIZACAO_FIXA` do
 `scripts/gerar_dados.py` está como `None`; para forçar outra data, preencha com
-`"AAAA-MM-DD"`.
+`"AAAA-MM-DD"`. Já `DATA_ATUALIZACAO_MINIMA` (hoje `2026-12-13`) vale só quando é
+mais nova que a da planilha: foi usada para fechar a semana 07/12 a 13/12/2026, que a
+planilha ainda datava de 11/12. Passando a data da planilha dessa mínima, a da planilha
+vale sozinha (o cabeçalho mostra a data efetiva).
 
 Ao abrir, o painel já vem no filtro **Semanal**, na última semana com valores
-válidos (hoje 30/11 a 06/12/2026); "Todo Período" fica a um clique no filtro. O
+válidos (hoje 07/12 a 13/12/2026); "Todo Período" fica a um clique no filtro. O
 mesmo período vale para as abas Ciclo e Ficha.
 
 Os filtros de período **Semanal, Mensal e Anual** abrem sempre no período mais
@@ -204,12 +207,11 @@ montadores, não vira o período inicial.
 
 **Semana completa.** O painel só considera semanas já terminadas na data de
 atualização da planilha (a semana vale quando o sábado, início + 5 dias, é igual
-ou anterior a essa data). Exemplo: atualização em 11/12/2026 → a última semana
-válida é 30/11 a 05/12/2026; a semana 07/12 a 12/12 (ainda incompleta) fica de
-fora, assim como os eventos de ciclo de concretagem de 07/12 em diante. Ela
-entra sozinha na próxima atualização, quando a data da planilha passar do sábado
-dela. No filtro "Todo Período" o limite final é 06/12/2026 (fim da última semana
-válida). A regra fica na função `aplicaCorteSemanaCompleta` do `index.html`.
+ou anterior a essa data). Exemplo: com data de atualização 11/12/2026, a última semana
+válida seria 30/11 a 05/12/2026 e a semana 07/12 a 12/12 (ainda incompleta) ficaria de
+fora, assim como os eventos de ciclo de concretagem de 07/12 em diante; ela entraria
+quando a data passasse do sábado dela. Hoje a data efetiva é 13/12/2026, então a última
+semana válida é 07/12 a 13/12/2026 e o "Todo Período" termina em 13/12/2026. A regra fica na função `aplicaCorteSemanaCompleta` do `index.html`.
 
 ## Guia apto/dia (Produtividade)
 

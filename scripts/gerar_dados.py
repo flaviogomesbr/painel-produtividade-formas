@@ -34,6 +34,11 @@ BUSCA_CABECALHO = 30          # ate que linha procurar o cabecalho
 # ("AAAA-MM-DD"), vale esta; com None, vale a da planilha (aba GERAL, DATA ATUALIZACAO).
 DATA_ATUALIZACAO_FIXA = None
 
+# Data minima de atualizacao ("AAAA-MM-DD"): vale a MAIOR entre esta e a da planilha. Serve
+# para fechar uma semana que a planilha ainda nao datou (semana 07/12 a 13/12/2026: a planilha
+# segue com 11/12). Quando a planilha passar desta data, a da planilha vale sozinha.
+DATA_ATUALIZACAO_MINIMA = "2026-12-13"
+
 # Como reconhecer cada coluna do quadro GERAL. Cada entrada lista os termos que
 # precisam aparecer no titulo e os que nao podem aparecer. Assim a planilha pode
 # ganhar, perder ou reordenar colunas sem quebrar a leitura.
@@ -574,7 +579,8 @@ def main():
 
     wb = load_workbook(prod, read_only=True, data_only=True)
 
-    atualizacao = DATA_ATUALIZACAO_FIXA or acha_atualizacao(wb)
+    atualizacao = DATA_ATUALIZACAO_FIXA or max(
+        d for d in (acha_atualizacao(wb), DATA_ATUALIZACAO_MINIMA) if d)
 
     cargos, equip = le_bd_custos(wb)
     semanas = le_semanal(wb)
