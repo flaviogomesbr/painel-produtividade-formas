@@ -210,7 +210,7 @@ def le_aba(ws, nome_aba):
             "pm3h": None if _sem_efetivo else num(r.get("PRODUTIVIDADE MÉDIA POR HORA POR MONTADOR (m3/h)")),
             "esp": num(r.get(c_esp)) if c_esp else None,
             "rup": num(r.get("RUP - RAZÃO UNITÁRIA DE PRODUÇÃO (H.h/m²)")),
-            "obs": str(r.get("OBSERVAÇÕES")) if r.get("OBSERVAÇÕES") else "",
+            "obs": texto_ou_vazio(r.get("OBSERVAÇÕES")),
             "detalhe": detalhe,
         })
     return semanas
@@ -459,6 +459,21 @@ def le_ciclo(wb):
     return eventos
 
 
+def texto_ou_vazio(v):
+    """Texto da celula; celula vazia (None ou NaN do pandas) vira ''."""
+    if v is None or (isinstance(v, float) and v != v):
+        return ""
+    t = str(v).strip()
+    return "" if t.lower() == "nan" else t
+
+
+def sem_apartamentos(trecho, desc):
+    """Platibanda e atico nao tem apartamento: trecho assim, com APARTAMENTOS / VIRADA em
+    branco na BD-Obras, vale 0 apto (como na planilha anterior, que lancava 0)."""
+    t = unicodedata.normalize("NFD", f"{trecho} {desc or ''}").encode("ascii", "ignore").decode().upper()
+    return "PLAT" in t or "ATICO" in t
+
+
 def le_bd_obras(wb):
     """BD-Obras: um trecho por linha. 'aptos' = coluna APARTAMENTOS / VIRADA, achada pelo
     nome do cabecalho (linha 3); sem o cabecalho, assume a 6a coluna."""
@@ -470,12 +485,16 @@ def le_bd_obras(wb):
     cab = [unicodedata.normalize("NFD", str(c or "")).encode("ascii", "ignore").decode().upper()
            for c in linhas[0]]
     i_apt = next((i for i, c in enumerate(cab) if "APARTAMENTO" in c), 5)
-    return [
-        {"obra": r[0], "trecho": str(r[1]), "desc": r[2],
-         "area": num(r[3]), "vol": num(r[4]),
-         "aptos": num(r[i_apt]) if len(r) > i_apt else None}
-        for r in linhas[1:] if r[0]
-    ]
+    trechos = []
+    for r in linhas[1:]:
+        if not r[0]:
+            continue
+        aptos = num(r[i_apt]) if len(r) > i_apt else None
+        if aptos is None and sem_apartamentos(r[1], r[2]):
+            aptos = 0.0
+        trechos.append({"obra": r[0], "trecho": str(r[1]), "desc": r[2],
+                        "area": num(r[3]), "vol": num(r[4]), "aptos": aptos})
+    return trechos
 
 
 def chave_trecho(obra, trecho):

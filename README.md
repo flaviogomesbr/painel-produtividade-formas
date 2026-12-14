@@ -147,7 +147,9 @@ O `gerar_dados.py` lê:
 - a aba **`BD-Obras`**: um trecho por linha (`OBRA`, `TRECHO`, área, volume e
   **`APARTAMENTOS / VIRADA`**, achada pelo nome do cabeçalho). É dela que sai a guia
   **apto/dia** (veja abaixo). Trecho novo ou obra nova: preencha os apartamentos por virada
-  ali, senão as semanas com esse trecho ficam sem valor de apto/dia (o log do workflow avisa);
+  ali, senão as semanas com esse trecho ficam sem valor de apto/dia (o log do workflow avisa).
+  Trecho de **platibanda** ou **ático** com a coluna em branco vale **0 apto** (não tem
+  apartamento), como já vinha na planilha anterior;
 - abas com **`OBSOLET`** no nome (ex.: `Prod_Origem-Itaquera_T7_OBSOLET`) são
   **ignoradas**, para não contar a mesma obra duas vezes.
 
