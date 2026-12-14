@@ -187,18 +187,27 @@ Para fixar a cor de uma obra, edite o mapa `HEX` no `index.html`.
 ## Data de atualização do painel
 
 Cabeçalho e rodapé mostram a data da planilha (aba GERAL, `DATA ATUALIZAÇÃO`;
-hoje 17/11/2026, versão R09). A constante `DATA_ATUALIZACAO_FIXA` do
+hoje 11/12/2026, versão R12). A constante `DATA_ATUALIZACAO_FIXA` do
 `scripts/gerar_dados.py` está como `None`; para forçar outra data, preencha com
 `"AAAA-MM-DD"`.
 
 Ao abrir, o painel já vem no filtro **Semanal**, na última semana com valores
-válidos (hoje 09/11 a 15/11/2026); "Todo Período" fica a um clique no filtro. O
+válidos (hoje 30/11 a 06/12/2026); "Todo Período" fica a um clique no filtro. O
 mesmo período vale para as abas Ciclo e Ficha.
 
 Os filtros de período **Semanal, Mensal e Anual** abrem sempre no período mais
 recente com produtividade calculada, isto é, com área concretada **e** montadores
 lançados (sem passar da data de atualização). Uma semana em andamento, ainda sem
 montadores, não vira o período inicial.
+
+**Semana completa.** O painel só considera semanas já terminadas na data de
+atualização da planilha (a semana vale quando o sábado, início + 5 dias, é igual
+ou anterior a essa data). Exemplo: atualização em 11/12/2026 → a última semana
+válida é 30/11 a 05/12/2026; a semana 07/12 a 12/12 (ainda incompleta) fica de
+fora, assim como os eventos de ciclo de concretagem de 07/12 em diante. Ela
+entra sozinha na próxima atualização, quando a data da planilha passar do sábado
+dela. No filtro "Todo Período" o limite final é 06/12/2026 (fim da última semana
+válida). A regra fica na função `aplicaCorteSemanaCompleta` do `index.html`.
 
 ## Guia apto/dia (Produtividade)
 
@@ -266,7 +275,7 @@ valor anterior.
 - **MELHOR OBRA:** se a melhor obra do período anterior era outra, o cartão avisa
   ("obra anterior: ...").
 - **OBRAS COM MÉDIA ACIMA DA META:** o que varia é a parcela de obras acima da meta, então a
-  diferença vem em pontos percentuais (p.p.), com o anterior em "N de M (X%)".
+  diferença vem em % (ex.: −50,0%), com o anterior em "N de M (X%)".
 - **Cartões do Ciclo:** menor é melhor. O percentual mede quanto o ciclo encurtou (+, seta verde)
   ou alongou (−, seta vermelha) em relação ao período anterior.
 
@@ -306,6 +315,30 @@ coincide com a coluna EFETIVO da aba GERAL, que também conta semanas sem produ�
 o cartão CICLO MÉDIO é a média simples das obras selecionadas (Origem Itaquera:
 2,9 dias, contra 3,0 se todas as concretagens fossem juntadas). Mínimo, máximo e a
 contagem de concretagens continuam sobre todos os eventos.
+
+**Obras por período (Produtividade e Ciclo).** Os botões de obra dessas duas abas só mostram as
+obras que estavam em execução no período escolhido; as demais saem dos botões, gráficos,
+cartões e legendas (ex.: semana 23/11/26 - 29/11/26 não mostra Serena nem Altus, já
+concluídas). A obra está em execução entre a 1ª concretagem e a última concretagem da Ficha
+Técnica (semanas e concretagens já lançadas ampliam esse intervalo); obra com status
+**em andamento** não tem data final, então continua aparecendo nos períodos seguintes. Obra
+sem nenhuma data na Ficha e sem lançamentos não é escondida. Se nenhuma obra estiver em
+execução no período, o painel avisa "nenhuma obra em andamento no período selecionado".
+Voltando a um período anterior, os botões escondidos reaparecem com a seleção que tinham.
+
+**Meta.** O campo Meta (comum a todas as unidades) tem o sinal **≥** antes da caixa: a meta é
+um valor mínimo, atingida quando a produtividade é maior ou igual a ele. O cartão META também traz o **≥** acima do número.
+
+**Aviso sob o filtro Período.** Em todas as abas (Produtividade, Ciclo, Custo e Ficha) a barra
+de filtros traz, abaixo do Período, o texto "*IMPORTANTE: para visualizar o histórico de todas
+as obras até o momento, selecione "Todo Período" no filtro Período." (parágrafo
+`avisoPeriodo` no `index.html`).
+
+**Filtro de status.** O filtro "obras concluídas / em andamento / todas as obras" só aparece
+quando o período tem os dois tipos de obra em execução (ex.: todo o período, ou um mês em que
+a Serena ainda está concluindo enquanto Arte Penha e Origem já rodam). Nos demais períodos
+ele some e vale "todas as obras". A escolha feita fica guardada e volta quando o filtro
+reaparece.
 
 **Ficha Técnica.** Obedece ao filtro de período e de obra: só aparecem as obras cujo
 período de execução cruza o período escolhido.
